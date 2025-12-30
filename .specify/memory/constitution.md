@@ -1,55 +1,84 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Todo-Evolution Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. AI-First Development
+All code MUST be generated exclusively through Claude Code. Manual coding is prohibited.
+Rationale: Ensures consistency, enforces project standards, and leverages AI capabilities
+for quality code generation. Every change must flow through the specified agent workflow.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Clean Architecture
+All code MUST follow clean architecture principles with clear separation of concerns:
+Models, services, and CLI components MUST be independently testable and documented.
+Rationale: Enables maintainability, testability, and extensibility of the codebase.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Type Safety and Documentation
+All Python code MUST include type hints and docstrings for all public functions, classes,
+and modules. Rationale: Improves code clarity, enables static analysis, and supports
+IDE assistance for development.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Test-First Development (NON-NEGOTIABLE)
+Every feature MUST have corresponding tests. TDD cycle MUST be followed: tests written
+→ user approved → tests fail → implement → tests pass → refactor. Rationale: Ensures
+code correctness and enables safe refactoring.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Reusable Intelligence Strategy
+The project MUST leverage reusable intelligence components:
+- **Subagents**: validation-agent, cli-parser-agent, test-generator-agent
+- **Skills**: error-handling-skill, data-operations-skill
+Rationale: Accelerates development through reusable patterns and consistent implementations.
 
-### [PRINCIPLE_6_NAME]
+### VI. Technology Stack Compliance
+Project MUST use:
+- Python 3.13+ with type hints
+- UV package manager for dependency management
+- In-memory storage for data persistence
+Rationale: Ensures consistency across the codebase and aligns with project goals.
 
+## Additional Constraints
 
-[PRINCIPLE__DESCRIPTION]
+### Technology Stack Requirements
+- **Language**: Python 3.13 or higher
+- **Package Manager**: UV (must be used for all dependency management)
+- **Storage**: In-memory data structures (no external databases)
+- **CLI Framework**: Must support text-based I/O protocol
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### Code Quality Standards
+- All public APIs MUST have docstrings following Google style
+- Type hints MUST be present for all function signatures
+- Functions MUST NOT exceed 50 lines unless functionally necessary
+- Classes MUST have single responsibility
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### Development Workflow
+- All changes MUST flow through Claude Code agents
+- Each feature MUST have corresponding test coverage
+- Commits MUST reference associated user stories
+- Pull requests MUST include verification of test coverage
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Development Workflow
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### Agent Execution Model
+All development tasks MUST be executed through the specified agent workflow:
+1. **validation-agent**: Validates input data and business rules
+2. **cli-parser-agent**: Handles command-line argument parsing
+3. **test-generator-agent**: Generates tests for implemented features
+
+### Skill Reusability
+Reusable skills MUST be created for cross-cutting concerns:
+1. **error-handling-skill**: Consistent error handling across all components
+2. **data-operations-skill**: Standardized CRUD operations for in-memory storage
+
+### Code Review Requirements
+- All PRs MUST verify compliance with constitution principles
+- Test coverage MUST not decrease below 80%
+- Type checking MUST pass without warnings
+- Documentation MUST be updated for API changes
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes all other development practices. Amendments require:
+- Documentation of the proposed change
+- Review and approval from project stakeholders
+- Migration plan for existing code (if applicable)
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2025-12-29 | **Last Amended**: 2025-12-29
