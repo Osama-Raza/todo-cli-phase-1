@@ -1,15 +1,17 @@
 """Input validation for the todo CLI application.
 
-Validates task titles, descriptions, and other user inputs.
+Validates task titles, descriptions, priorities, tags, and other user inputs.
 """
 
 from src.lib.errors import ValidationError
+from src.models.task import RecurrencePattern
 
 # Validation constants
 TITLE_MIN_LENGTH = 1
 TITLE_MAX_LENGTH = 200
 DESCRIPTION_MIN_LENGTH = 1
 DESCRIPTION_MAX_LENGTH = 1000
+VALID_PRIORITIES = {"high", "medium", "low"}
 
 
 def validate_title(title: str) -> None:
@@ -79,3 +81,121 @@ def validate_task_id(task_id: int) -> None:
 
     if task_id < 1:
         raise ValidationError("id", "must be a positive integer")
+
+
+def validate_priority(priority: str) -> None:
+    """Validate a task priority.
+
+    Args:
+        priority: The priority level to validate (high, medium, low).
+
+    Raises:
+        ValidationError: If the priority is invalid.
+    """
+    if not isinstance(priority, str):
+        raise ValidationError("priority", "must be a string")
+
+    if priority.lower() not in VALID_PRIORITIES:
+        raise ValidationError("priority", f"must be one of: {', '.join(sorted(VALID_PRIORITIES))}")
+
+
+def validate_tags(tags: list[str]) -> None:
+    """Validate a list of task tags.
+
+    Args:
+        tags: The list of tags to validate.
+
+    Raises:
+        ValidationError: If the tags are invalid.
+    """
+    if not isinstance(tags, list):
+        raise ValidationError("tags", "must be a list")
+
+    for tag in tags:
+        if not isinstance(tag, str):
+            raise ValidationError("tags", "all tags must be strings")
+        if not tag.strip():
+            raise ValidationError("tags", "tags cannot be empty strings")
+
+
+def validate_recurrence_pattern(pattern: RecurrencePattern) -> None:
+    """Validate a recurrence pattern configuration.
+
+    Args:
+        pattern: The recurrence pattern to validate.
+
+    Raises:
+        ValidationError: If the recurrence pattern is invalid.
+    """
+    # Validate type
+    valid_types = {"daily", "weekly", "monthly", "yearly", "none"}
+    if pattern.type not in valid_types:
+        raise ValidationError(
+            "recurrence_pattern.type",
+            f"must be one of: {', '.join(sorted(valid_types))}"
+        )
+
+    # Type "none" requires no other validation
+    if pattern.type == "none":
+        return
+
+    # Validate interval
+    if not isinstance(pattern.interval, int) or pattern.interval < 1:
+        raise ValidationError(
+            "recurrence_pattern.interval",
+            "must be a positive integer (>= 1)"
+        )
+
+    # Type-specific validation
+    if pattern.type == "weekly":
+        if not pattern.weekdays or not isinstance(pattern.weekdays, list):
+            raise ValidationError(
+                "recurrence_pattern.weekdays",
+                "must be a non-empty list for weekly recurrence"
+            )
+        for day in pattern.weekdays:
+            if not isinstance(day, int) or day < 0 or day > 6:
+                raise ValidationError(
+                    "recurrence_pattern.weekdays",
+                    "weekday values must be integers between 0 (Monday) and 6 (Sunday)"
+                )
+
+    if pattern.type == "monthly":
+        if pattern.day_of_month is None:
+            raise ValidationError(
+                "recurrence_pattern.day_of_month",
+                "is required for monthly recurrence"
+            )
+        if not isinstance(pattern.day_of_month, int):
+            raise ValidationError(
+                "recurrence_pattern.day_of_month",
+                "must be an integer"
+            )
+        if pattern.day_of_month != -1 and (pattern.day_of_month < 1 or pattern.day_of_month > 31):
+            raise ValidationError(
+                "recurrence_pattern.day_of_month",
+                "must be between 1 and 31, or -1 for last day of month"
+            )
+
+    if pattern.type == "yearly":
+        if pattern.month is None:
+            raise ValidationError(
+                "recurrence_pattern.month",
+                "is required for yearly recurrence"
+            )
+        if not isinstance(pattern.month, int) or pattern.month < 1 or pattern.month > 12:
+            raise ValidationError(
+                "recurrence_pattern.month",
+                "must be an integer between 1 and 12"
+            )
+
+        if pattern.day_of_year is None:
+            raise ValidationError(
+                "recurrence_pattern.day_of_year",
+                "is required for yearly recurrence"
+            )
+        if not isinstance(pattern.day_of_year, int) or pattern.day_of_year < 1 or pattern.day_of_year > 31:
+            raise ValidationError(
+                "recurrence_pattern.day_of_year",
+                "must be an integer between 1 and 31"
+            )

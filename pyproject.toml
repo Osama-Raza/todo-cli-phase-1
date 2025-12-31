@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "A console-based todo application with CRUD operations"
 requires-python = ">=3.13"
 dependencies = [
+    "python-dateutil>=2.9.0.post0",
     "readchar>=2.0.0",
 ]
 
