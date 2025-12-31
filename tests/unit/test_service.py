@@ -1,9 +1,11 @@
 """Tests for the TaskService class."""
 
+import datetime
 import pytest
 
 from src.services.task_service import TaskService
 from src.services.task_storage import TaskStorage
+from src.models.task import RecurrencePattern
 
 
 class TestTaskServiceCreate:
@@ -248,3 +250,83 @@ class TestTaskServiceTaskCount:
         service.delete_task(id1)
 
         assert service.task_count == 1
+
+
+class TestTaskServiceDailyRecurrence:
+    """Test cases for daily recurrence generation on task completion."""
+
+    def test_daily_recurrence_generation(self) -> None:
+        """Test that completing a daily recurring task creates next instance."""
+        service = TaskService()
+
+        # Create daily recurring task
+        pattern = RecurrencePattern(type="daily", interval=1)
+        task_id = service.create_task("Daily standup", "Team sync")
+
+        # Set recurrence pattern
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        completed_task = service.complete_task(task_id)
+
+        # Verify original task is completed
+        assert completed_task.completed is True
+
+        # Verify new instance was created
+        all_tasks = service.list_tasks()
+        assert len(all_tasks) == 2
+
+        # Find the new instance (should be uncompleted)
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Daily standup"
+        assert new_task.description == "Team sync"
+        assert new_task.recurrence_pattern.type == "daily"
+        assert new_task.parent_task_id == task_id
+
+    def test_daily_recurrence_every_three_days(self) -> None:
+        """Test daily recurrence with interval of 3 days."""
+        service = TaskService()
+
+        # Create task with 3-day recurrence
+        pattern = RecurrencePattern(type="daily", interval=3)
+        task_id = service.create_task("Review code", "Check PRs")
+
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        service.complete_task(task_id)
+
+        # Verify new instance has correct next_occurrence (3 days from now)
+        all_tasks = service.list_tasks()
+        new_task = [t for t in all_tasks if not t.completed][0]
+
+        today = datetime.date.today()
+        expected_date = today + datetime.timedelta(days=3)
+        assert new_task.next_occurrence == expected_date.isoformat()
+
+    def test_non_recurring_task_no_generation(self) -> None:
+        """Test that completing a non-recurring task doesn't create new instance."""
+        service = TaskService()
+
+        # Create regular task (no recurrence)
+        task_id = service.create_task("One-time task", "Do this once")
+
+        # Complete the task
+        service.complete_task(task_id)
+
+        # Verify no new instance created
+        all_tasks = service.list_tasks()
+        assert len(all_tasks) == 1
+        assert all_tasks[0].completed is True
