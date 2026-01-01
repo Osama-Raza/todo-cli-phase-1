@@ -1,3 +1,17 @@
+<!--
+Version change: 1.0.0 → 1.1.0
+List of modified principles:
+- VI. Technology Stack Compliance: Added created_at, updated_at to model requirements.
+Added sections:
+- Additional Constraints > Data Model Requirements (Phase II)
+- Additional Constraints > Search & Filtering Capabilities
+- Additional Constraints > Sorting Capabilities
+Templates requiring updates:
+- ✅ updated: .specify/templates/plan-template.md
+- ✅ updated: .specify/templates/spec-template.md
+- ✅ updated: .specify/templates/tasks-template.md
+Follow-up TODOs: None.
+-->
 # Todo-Evolution Constitution
 
 ## Core Principles
@@ -33,7 +47,8 @@ Project MUST use:
 - Python 3.13+ with type hints
 - UV package manager for dependency management
 - In-memory storage for data persistence
-Rationale: Ensures consistency across the codebase and aligns with project goals.
+- Models MUST include metadata: `priority`, `tags`, `created_at`, `updated_at`
+Rationale: Ensures consistency across the codebase and aligns with Stage II intermediate goals.
 
 ## Additional Constraints
 
@@ -42,6 +57,19 @@ Rationale: Ensures consistency across the codebase and aligns with project goals
 - **Package Manager**: UV (must be used for all dependency management)
 - **Storage**: In-memory data structures (no external databases)
 - **CLI Framework**: Must support text-based I/O protocol
+- **Backward Compatibility**: Phase II features MUST maintain full backward compatibility with Phase I logic.
+
+### Data Model Requirements (Phase II)
+- **Task Model**: MUST be enhanced with `priority` (Enum/Int), `tags` (List of strings), `created_at` (ISO timestamp), and `updated_at` (ISO timestamp).
+- **Invariants**: Existing tasks from Phase I MUST be migratable or compatible with the new schema (e.g., default values for new fields).
+
+### Search & Filtering Capabilities
+- System MUST support filtering by `priority`, `status`, and `tags`.
+- System MUST support substring search across titles and descriptions.
+
+### Sorting Capabilities
+- System MUST support sorting by `created_at`, `updated_at`, and `priority`.
+- Default sort order MUST be documented per view.
 
 ### Code Quality Standards
 - All public APIs MUST have docstrings following Google style
@@ -66,7 +94,7 @@ All development tasks MUST be executed through the specified agent workflow:
 ### Skill Reusability
 Reusable skills MUST be created for cross-cutting concerns:
 1. **error-handling-skill**: Consistent error handling across all components
-2. **data-operations-skill**: Standardized CRUD operations for in-memory storage
+2. **data-operations-skill**: Standardized CRUD operations for in-memory storage (updated for search/filter/sort)
 
 ### Code Review Requirements
 - All PRs MUST verify compliance with constitution principles
@@ -81,4 +109,4 @@ This constitution supersedes all other development practices. Amendments require
 - Review and approval from project stakeholders
 - Migration plan for existing code (if applicable)
 
-**Version**: 1.0.0 | **Ratified**: 2025-12-29 | **Last Amended**: 2025-12-29
+**Version**: 1.1.0 | **Ratified**: 2025-12-29 | **Last Amended**: 2025-12-30

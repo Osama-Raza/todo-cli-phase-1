@@ -31,7 +31,13 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- [ ] **AI-First**: Exclusive use of Claude Code? (Principle I)
+- [ ] **Clean Architecture**: Separation of concerns maintained? (Principle II)
+- [ ] **Data Integrity**: Phase II metadata (priority, tags, timestamps) included? (Principle VI)
+- [ ] **Backward Compatibility**: Phase I logic preserved? (Constraint)
+- [ ] **Intelligence Strategy**: Subagents/Skills leveraged? (Principle V)
+- [ ] **Quality**: Type hints & docstrings included? (Principle III)
+- [ ] **TDD**: Tests planned for failure-first development? (Principle IV)
 
 ## Project Structure
 

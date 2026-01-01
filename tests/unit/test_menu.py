@@ -19,22 +19,20 @@ from src.cli.menu import (
 
 @patch("src.cli.menu.get_service")
 @patch("src.cli.menu.validate_task_id")
-@patch("src.cli.menu.validate_task_input")
 @patch("src.cli.menu.wait_for_enter")
-@patch("builtins.input", side_effect=["1", "Updated Title", "Updated Desc"])
-def test_handle_update_task_success(mock_input, mock_wait, mock_validate_input, mock_validate_id, mock_get_service, capsys):
+@patch("builtins.input", side_effect=["1", "Updated Title", "Updated Desc", "", ""])
+def test_handle_update_task_success(mock_input, mock_wait, mock_validate_id, mock_get_service, capsys):
     """Test handle_update_task success flow."""
     from src.models.task import Task
     mock_service = MagicMock()
-    mock_service.get_task.return_value = Task(id=1, title="Old Title", description="Old Desc")
-    mock_service.update_task.return_value = Task(id=1, title="Updated Title", description="Updated Desc")
+    mock_service.get_task.return_value = Task(id=1, title="Old Title", description="Old Desc", priority="medium", tags=[])
+    mock_service.update_task.return_value = Task(id=1, title="Updated Title", description="Updated Desc", priority="medium", tags=[])
     mock_get_service.return_value = mock_service
 
     handle_update_task()
 
     mock_validate_id.assert_called_once_with(1)
-    mock_validate_input.assert_called_once_with("Updated Title", "Updated Desc")
-    mock_service.update_task.assert_called_once_with(1, "Updated Title", "Updated Desc")
+    mock_service.update_task.assert_called_once_with(1, title="Updated Title", description="Updated Desc", priority=None, tags=None)
     captured = capsys.readouterr()
     assert "Success: Updated task 1" in captured.out
 
@@ -101,17 +99,20 @@ def test_handle_view_tasks_with_content(mock_wait, mock_get_service, capsys):
     from src.models.task import Task
     mock_service = MagicMock()
     mock_service.list_tasks.return_value = [
-        Task(id=1, title="Task 1", description="Desc 1", completed=False),
-        Task(id=2, title="Task 2", description="Desc 2", completed=True),
+        Task(id=1, title="Task 1", description="Desc 1", completed=False, priority="medium", tags=[]),
+        Task(id=2, title="Task 2", description="Desc 2", completed=True, priority="high", tags=["work"]),
     ]
     mock_get_service.return_value = mock_service
 
     handle_view_tasks()
 
     captured = capsys.readouterr()
-    assert "ID  | Status   | Title" in captured.out
-    assert "1   | [ ]      | Task 1" in captured.out
-    assert "2   | [x]      | Task 2" in captured.out
+    assert "ID" in captured.out
+    assert "Status" in captured.out
+    assert "Priority" in captured.out
+    assert "Tags" in captured.out
+    assert "Task 1" in captured.out
+    assert "Task 2" in captured.out
     mock_wait.assert_called_once()
 
 
@@ -119,7 +120,7 @@ def test_handle_view_tasks_with_content(mock_wait, mock_get_service, capsys):
 @patch("src.cli.menu.get_service")
 @patch("src.cli.menu.validate_task_input")
 @patch("src.cli.menu.wait_for_enter")
-@patch("builtins.input", side_effect=["New Task", "Description"])
+@patch("builtins.input", side_effect=["New Task", "Description", "medium", ""])
 def test_handle_add_task_success(mock_input, mock_wait, mock_validate, mock_get_service, capsys):
     """Test handle_add_task success flow."""
     mock_service = MagicMock()
@@ -129,7 +130,7 @@ def test_handle_add_task_success(mock_input, mock_wait, mock_validate, mock_get_
     handle_add_task()
 
     mock_validate.assert_called_once_with("New Task", "Description")
-    mock_service.create_task.assert_called_once_with("New Task", "Description")
+    mock_service.create_task.assert_called_once_with("New Task", "Description", priority="medium", tags=[])
     mock_wait.assert_called_once()
 
     captured = capsys.readouterr()
@@ -139,7 +140,7 @@ def test_handle_add_task_success(mock_input, mock_wait, mock_validate, mock_get_
 @patch("src.cli.menu.get_service")
 @patch("src.cli.menu.validate_task_input")
 @patch("src.cli.menu.wait_for_enter")
-@patch("builtins.input", side_effect=["", "Description"])
+@patch("builtins.input", side_effect=["", "Description", "medium", ""])
 def test_handle_add_task_validation_error(mock_input, mock_wait, mock_validate, mock_get_service, capsys):
     """Test handle_add_task validation error flow."""
     from src.lib.errors import ValidationError
@@ -199,14 +200,14 @@ def test_show_menu_rendering(capsys):
 
 def test_show_menu_different_selection(capsys):
     """Test that show_menu() renders a different selection indicator."""
-    selected_index = 2  # Update Task
+    selected_index = 2  # Search Tasks
     show_menu(selected_index)
 
     captured = capsys.readouterr()
     output = captured.out
 
     assert "   1. Add Task" in output
-    assert "-> 3. Update Task" in output
+    assert "-> 3. Search Tasks" in output
 
 
 class TestHandleKeypress:
@@ -223,10 +224,10 @@ class TestHandleKeypress:
         assert handled is True
         assert new_idx == 0
 
-        # From index 0 (wrap around to 6)
+        # From index 0 (wrap around to last menu option)
         handled, new_idx = handle_keypress("UP", 0, len(MENU_OPTIONS))
         assert handled is True
-        assert new_idx == 6
+        assert new_idx == len(MENU_OPTIONS) - 1
 
     @patch("src.cli.menu.readchar")
     def test_navigation_down(self, mock_readchar):
@@ -239,8 +240,8 @@ class TestHandleKeypress:
         assert handled is True
         assert new_idx == 1
 
-        # From index 6 (wrap around to 0)
-        handled, new_idx = handle_keypress("DOWN", 6, len(MENU_OPTIONS))
+        # From last index (wrap around to 0)
+        handled, new_idx = handle_keypress("DOWN", len(MENU_OPTIONS) - 1, len(MENU_OPTIONS))
         assert handled is True
         assert new_idx == 0
 

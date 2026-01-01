@@ -39,6 +39,9 @@ class Task:
         tags: List of category labels for organization (default: empty list)
         created_at: ISO 8601 UTC timestamp when the task was created (auto-set)
         updated_at: ISO 8601 UTC timestamp when the task was last modified (auto-set)
+        due_date: ISO 8601 UTC timestamp when the task is due (default: None)
+        reminders: List of reminder configurations (time offsets before due date, default: empty list)
+        reminder_sent: List of ISO timestamps of sent reminders (default: empty list)
         recurrence_pattern: Recurrence schedule configuration (None for one-time tasks)
         next_occurrence: ISO 8601 date of next scheduled instance (calculated field)
         parent_task_id: ID of original recurring task for tracking task chains
@@ -51,6 +54,9 @@ class Task:
     tags: list[str] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
     updated_at: str = field(default_factory=lambda: datetime.now().isoformat())
+    due_date: Optional[str] = None
+    reminders: list[dict] = field(default_factory=list)
+    reminder_sent: list[str] = field(default_factory=list)
     recurrence_pattern: Optional[RecurrencePattern] = None
     next_occurrence: Optional[str] = None
     parent_task_id: Optional[int] = None

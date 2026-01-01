@@ -330,3 +330,316 @@ class TestTaskServiceDailyRecurrence:
         all_tasks = service.list_tasks()
         assert len(all_tasks) == 1
         assert all_tasks[0].completed is True
+
+
+class TestTaskServiceMonthlyYearlyRecurrence:
+    """Test cases for monthly and yearly recurrence generation on task completion."""
+
+    def test_monthly_recurrence_generation(self) -> None:
+        """Test that completing a monthly recurring task creates next instance."""
+        service = TaskService()
+
+        # Create monthly recurring task (1st of every month)
+        pattern = RecurrencePattern(type="monthly", interval=1, day_of_month=1)
+        task_id = service.create_task("Monthly report", "Submit monthly report")
+
+        # Set recurrence pattern
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        completed_task = service.complete_task(task_id)
+
+        # Verify original task is completed
+        assert completed_task.completed is True
+
+        # Verify new instance was created
+        all_tasks = service.list_tasks()
+        assert len(all_tasks) == 2
+
+        # Find the new instance (should be uncompleted)
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Monthly report"
+        assert new_task.description == "Submit monthly report"
+        assert new_task.recurrence_pattern.type == "monthly"
+        assert new_task.recurrence_pattern.interval == 1
+        assert new_task.recurrence_pattern.day_of_month == 1
+        assert new_task.parent_task_id == task_id
+
+    def test_monthly_recurrence_last_day(self) -> None:
+        """Test monthly recurrence for last day of month."""
+        service = TaskService()
+
+        # Create task recurring on last day of month
+        pattern = RecurrencePattern(type="monthly", interval=1, day_of_month=-1)  # Last day
+        task_id = service.create_task("Month-end task", "Complete by month end")
+
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        service.complete_task(task_id)
+
+        # Verify new instance was created
+        all_tasks = service.list_tasks()
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Month-end task"
+        assert new_task.recurrence_pattern.type == "monthly"
+        assert new_task.recurrence_pattern.day_of_month == -1
+
+    def test_yearly_recurrence_generation(self) -> None:
+        """Test that completing a yearly recurring task creates next instance."""
+        service = TaskService()
+
+        # Create yearly recurring task (Jan 1st every year)
+        pattern = RecurrencePattern(type="yearly", interval=1, month=1, day_of_year=1)
+        task_id = service.create_task("Annual review", "Yearly performance review")
+
+        # Set recurrence pattern
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        service.complete_task(task_id)
+
+        # Verify new instance was created
+        all_tasks = service.list_tasks()
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Annual review"
+        assert new_task.recurrence_pattern.type == "yearly"
+        assert new_task.recurrence_pattern.interval == 1
+        assert new_task.recurrence_pattern.month == 1
+        assert new_task.recurrence_pattern.day_of_year == 1
+
+    def test_yearly_recurrence_leap_year_handling(self) -> None:
+        """Test yearly recurrence with leap year Feb 29 handling."""
+        service = TaskService()
+
+        # Create task recurring on Feb 29 (will be adjusted in non-leap years)
+        pattern = RecurrencePattern(type="yearly", interval=1, month=2, day_of_year=29)
+        task_id = service.create_task("Leap year task", "Do this only in leap years")
+
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        service.complete_task(task_id)
+
+        # Verify new instance was created
+        all_tasks = service.list_tasks()
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Leap year task"
+        assert new_task.recurrence_pattern.type == "yearly"
+        assert new_task.recurrence_pattern.month == 2
+        assert new_task.recurrence_pattern.day_of_year == 29
+
+
+class TestTaskServiceRecurrenceManagement:
+    """Test cases for managing recurrence patterns."""
+
+    def test_edit_recurrence_pattern(self) -> None:
+        """Test editing a task's recurrence pattern from one type to another."""
+        service = TaskService()
+
+        # Create a daily recurring task
+        daily_pattern = RecurrencePattern(type="daily", interval=1)
+        task_id = service.create_task("Daily task", "Do every day")
+        task = service.get_task(task_id)
+        service.update_task(task_id, title=task.title, description=task.description,
+                          recurrence_pattern=daily_pattern)
+
+        # Verify it's daily
+        task = service.get_task(task_id)
+        assert task.recurrence_pattern.type == "daily"
+        assert task.recurrence_pattern.interval == 1
+
+        # Change to weekly
+        weekly_pattern = RecurrencePattern(type="weekly", interval=2, weekdays=[0, 2])  # Mon/Wed every 2 weeks
+        service.update_task(task_id, title=task.title, description=task.description,
+                          recurrence_pattern=weekly_pattern)
+
+        # Verify it's now weekly
+        updated_task = service.get_task(task_id)
+        assert updated_task.recurrence_pattern.type == "weekly"
+        assert updated_task.recurrence_pattern.interval == 2
+        assert updated_task.recurrence_pattern.weekdays == [0, 2]
+
+        # Complete the task and verify weekly pattern is used
+        service.complete_task(task_id)
+        all_tasks = service.list_tasks()
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.recurrence_pattern.type == "weekly"
+        assert new_task.recurrence_pattern.interval == 2
+        assert new_task.recurrence_pattern.weekdays == [0, 2]
+
+    def test_remove_recurrence_pattern(self) -> None:
+        """Test removing recurrence pattern from a recurring task."""
+        service = TaskService()
+
+        # Create a daily recurring task
+        daily_pattern = RecurrencePattern(type="daily", interval=1)
+        task_id = service.create_task("Daily task", "Do every day")
+        task = service.get_task(task_id)
+        service.update_task(task_id, title=task.title, description=task.description,
+                          recurrence_pattern=daily_pattern)
+
+        # Verify it has recurrence
+        task = service.get_task(task_id)
+        assert task.recurrence_pattern.type == "daily"
+
+        # Remove recurrence pattern
+        no_pattern = RecurrencePattern(type="none")
+        service.update_task(task_id, title=task.title, description=task.description,
+                          recurrence_pattern=no_pattern)
+
+        # Verify recurrence is removed
+        updated_task = service.get_task(task_id)
+        assert updated_task.recurrence_pattern.type == "none"
+
+        # Complete the task and verify no new instance is created
+        service.complete_task(task_id)
+        all_tasks = service.list_tasks()
+        assert len(all_tasks) == 1  # Only the original task, no new one created
+        assert all_tasks[0].completed is True
+
+    def test_stop_recurrence_no_generation(self) -> None:
+        """Test that stopping recurrence prevents future instance generation."""
+        service = TaskService()
+
+        # Create a recurring task
+        pattern = RecurrencePattern(type="daily", interval=1)
+        task_id = service.create_task("Recurring task", "Do every day")
+        task = service.get_task(task_id)
+        service.update_task(task_id, title=task.title, description=task.description,
+                          recurrence_pattern=pattern)
+
+        # Verify it has recurrence
+        task = service.get_task(task_id)
+        assert task.recurrence_pattern.type == "daily"
+
+        # Stop recurrence by setting to "none"
+        stop_pattern = RecurrencePattern(type="none")
+        service.update_task(task_id, title=task.title, description=task.description,
+                          recurrence_pattern=stop_pattern)
+
+        # Verify recurrence is stopped
+        updated_task = service.get_task(task_id)
+        assert updated_task.recurrence_pattern.type == "none"
+
+        # Complete the task and verify no new instance is created
+        service.complete_task(task_id)
+        all_tasks = service.list_tasks()
+        assert len(all_tasks) == 1  # Only original task, no new instance created
+        assert all_tasks[0].completed is True
+
+
+class TestTaskServiceWeeklyRecurrence:
+    """Test cases for weekly recurrence generation on task completion."""
+
+    def test_weekly_recurrence_generation_single_day(self) -> None:
+        """Test that completing a weekly recurring task creates next instance."""
+        service = TaskService()
+
+        # Create weekly recurring task (every Monday)
+        pattern = RecurrencePattern(type="weekly", interval=1, weekdays=[0])  # Monday
+        task_id = service.create_task("Weekly meeting", "Team sync")
+
+        # Set recurrence pattern
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        completed_task = service.complete_task(task_id)
+
+        # Verify original task is completed
+        assert completed_task.completed is True
+
+        # Verify new instance was created
+        all_tasks = service.list_tasks()
+        assert len(all_tasks) == 2
+
+        # Find the new instance (should be uncompleted)
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Weekly meeting"
+        assert new_task.description == "Team sync"
+        assert new_task.recurrence_pattern.type == "weekly"
+        assert new_task.recurrence_pattern.interval == 1
+        assert new_task.recurrence_pattern.weekdays == [0]
+        assert new_task.parent_task_id == task_id
+
+    def test_weekly_recurrence_generation_multiple_days(self) -> None:
+        """Test weekly recurrence with multiple days in week."""
+        service = TaskService()
+
+        # Create task with multiple weekly occurrences (Mon/Wed/Fri)
+        pattern = RecurrencePattern(type="weekly", interval=1, weekdays=[0, 2, 4])  # Mon/Wed/Fri
+        task_id = service.create_task("Gym workout", "Cardio and strength training")
+
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        service.complete_task(task_id)
+
+        # Verify new instance was created
+        all_tasks = service.list_tasks()
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Gym workout"
+        assert new_task.recurrence_pattern.type == "weekly"
+        assert new_task.recurrence_pattern.weekdays == [0, 2, 4]
+
+    def test_weekly_recurrence_interval_two_weeks(self) -> None:
+        """Test weekly recurrence with 2-week interval."""
+        service = TaskService()
+
+        # Create task that repeats every 2 weeks on Monday
+        pattern = RecurrencePattern(type="weekly", interval=2, weekdays=[0])  # Every 2 weeks on Monday
+        task_id = service.create_task("Bi-weekly report", "Submit progress report")
+
+        task = service.get_task(task_id)
+        service.update_task(
+            task_id,
+            title=task.title,
+            description=task.description,
+            recurrence_pattern=pattern
+        )
+
+        # Complete the task
+        service.complete_task(task_id)
+
+        # Verify new instance was created with correct interval
+        all_tasks = service.list_tasks()
+        new_task = [t for t in all_tasks if not t.completed][0]
+        assert new_task.title == "Bi-weekly report"
+        assert new_task.recurrence_pattern.interval == 2
+        assert new_task.recurrence_pattern.weekdays == [0]

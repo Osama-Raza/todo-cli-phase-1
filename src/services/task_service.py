@@ -10,7 +10,7 @@ from typing import Any
 from src.lib.errors import TaskNotFoundError, TaskStateError, TodoError, ValidationError
 from src.models.task import Task, RecurrencePattern
 from src.services.task_storage import TaskStorage
-from src.services.validation import validate_task_input, validate_priority, validate_tags
+from src.services.validation import validate_task_input, validate_priority, validate_tags, validate_due_date, validate_reminder_values
 from src.lib.recurrence_engine import calculate_next_occurrence
 
 
@@ -35,6 +35,8 @@ class TaskService:
         description: str,
         priority: str = "medium",
         tags: list[str] | None = None,
+        due_date: str | None = None,
+        reminders: list[dict] | None = None,
     ) -> int:
         """Create a new task with the given title and description.
 
@@ -43,18 +45,22 @@ class TaskService:
             description: The task description (1-1000 characters).
             priority: Priority level (high, medium, low - default: medium).
             tags: List of category labels (default: empty list).
+            due_date: Due date in ISO format (default: None).
+            reminders: List of reminder configurations (default: None).
 
         Returns:
             The auto-generated ID of the new task.
 
         Raises:
-            ValidationError: If title, description, priority, or tags fail validation.
+            ValidationError: If title, description, priority, tags, due_date, or reminders fail validation.
         """
         validate_task_input(title, description)
         validate_priority(priority)
         if tags is None:
             tags = []
         validate_tags(tags)
+        validate_due_date(due_date)
+        validate_reminder_values(reminders)
 
         data = {
             "title": title,
@@ -63,6 +69,13 @@ class TaskService:
             "priority": priority.lower(),
             "tags": tags,
         }
+
+        # Add due date and reminder fields if provided
+        if due_date is not None:
+            data["due_date"] = due_date
+        if reminders is not None:
+            data["reminders"] = reminders
+
         return self._storage.create(data)
 
     def get_task(self, task_id: int) -> Task:
@@ -98,8 +111,10 @@ class TaskService:
         priority: str | None = None,
         tags: list[str] | None = None,
         recurrence_pattern: RecurrencePattern | None = None,
+        due_date: str | None = None,
+        reminders: list[dict] | None = None,
     ) -> Task:
-        """Update a task's title, description, priority, tags, and/or recurrence.
+        """Update a task's title, description, priority, tags, due_date, reminders, and/or recurrence.
 
         Args:
             task_id: The ID of the task to update.
@@ -108,6 +123,8 @@ class TaskService:
             priority: New priority level (optional, only updates if provided).
             tags: New tags list (optional, only updates if provided).
             recurrence_pattern: New recurrence pattern (optional, only updates if provided).
+            due_date: New due date in ISO format (optional, only updates if provided).
+            reminders: New list of reminder configurations (optional, only updates if provided).
 
         Returns:
             The updated Task object.
@@ -127,6 +144,12 @@ class TaskService:
         if tags is not None:
             validate_tags(tags)
             data["tags"] = tags
+        if due_date is not None:
+            validate_due_date(due_date)
+            data["due_date"] = due_date
+        if reminders is not None:
+            validate_reminder_values(reminders)
+            data["reminders"] = reminders
         if recurrence_pattern is not None:
             data["recurrence_pattern"] = recurrence_pattern
             # Calculate next_occurrence if pattern is set
@@ -202,6 +225,14 @@ class TaskService:
                     "parent_task_id": task_id,
                 }
 
+                # Copy due date and reminder fields if they exist
+                if hasattr(task, 'due_date') and task.due_date:
+                    new_task_data["due_date"] = task.due_date
+                if hasattr(task, 'reminders') and task.reminders:
+                    new_task_data["reminders"] = task.reminders.copy()
+                if hasattr(task, 'reminder_sent') and task.reminder_sent:
+                    new_task_data["reminder_sent"] = task.reminder_sent.copy()
+
                 # Create next instance
                 self._storage.create(new_task_data)
 
@@ -229,6 +260,48 @@ class TaskService:
             raise TaskNotFoundError(task_id)
 
         return self.get_task(task_id)
+
+    def filter_overdue_tasks(self) -> list[Task]:
+        """Filter and return all overdue tasks.
+
+        Returns:
+            List of overdue tasks.
+        """
+        all_tasks = self.list_tasks()
+        return self._storage.filter_overdue(all_tasks)
+
+    def filter_upcoming_tasks(self, hours: int = 24) -> list[Task]:
+        """Filter and return all upcoming tasks (due within specified hours).
+
+        Args:
+            hours: Number of hours to consider as 'upcoming' (default: 24).
+
+        Returns:
+            List of upcoming tasks.
+        """
+        all_tasks = self.list_tasks()
+        return self._storage.filter_upcoming(all_tasks, hours)
+
+    def filter_tasks_without_due_date(self) -> list[Task]:
+        """Filter and return all tasks without a due date.
+
+        Returns:
+            List of tasks without due dates.
+        """
+        all_tasks = self.list_tasks()
+        return self._storage.filter_no_due_date(all_tasks)
+
+    def sort_tasks_by_due_date(self, descending: bool = False) -> list[Task]:
+        """Sort all tasks by due date.
+
+        Args:
+            descending: If True, sort from latest to earliest due date. If False, earliest to latest.
+
+        Returns:
+            List of tasks sorted by due date.
+        """
+        all_tasks = self.list_tasks()
+        return self._storage.sort_by_due_date(all_tasks, descending)
 
     @property
     def task_count(self) -> int:

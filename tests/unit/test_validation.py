@@ -78,6 +78,51 @@ class TestValidateWeeklyRecurrence:
             validate_recurrence_pattern(pattern)
         assert "weekdays" in str(exc_info.value)
 
+    def test_validate_weekly_negative_weekday_fails(self):
+        """Test that weekly pattern with negative weekday raises ValidationError."""
+        pattern = RecurrencePattern(type="weekly", interval=1, weekdays=[0, -1])
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "weekdays" in str(exc_info.value)
+
+    def test_validate_weekly_duplicate_weekdays(self):
+        """Test that weekly pattern with duplicate weekdays is valid."""
+        pattern = RecurrencePattern(type="weekly", interval=1, weekdays=[0, 2, 0])
+        validate_recurrence_pattern(pattern)
+
+    def test_validate_weekly_all_weekdays(self):
+        """Test that weekly pattern with all weekdays (0-6) is valid."""
+        pattern = RecurrencePattern(type="weekly", interval=1, weekdays=[0, 1, 2, 3, 4, 5, 6])
+        validate_recurrence_pattern(pattern)
+
+    def test_validate_weekly_zero_interval_fails(self):
+        """Test that weekly pattern with zero interval raises ValidationError."""
+        pattern = RecurrencePattern(type="weekly", interval=0, weekdays=[0])
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "interval" in str(exc_info.value)
+
+    def test_validate_weekly_negative_interval_fails(self):
+        """Test that weekly pattern with negative interval raises ValidationError."""
+        pattern = RecurrencePattern(type="weekly", interval=-1, weekdays=[0])
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "interval" in str(exc_info.value)
+
+    def test_validate_weekly_empty_weekdays_list_fails(self):
+        """Test that weekly pattern with empty weekdays list raises ValidationError."""
+        pattern = RecurrencePattern(type="weekly", interval=1, weekdays=[])
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "weekdays" in str(exc_info.value)
+
+    def test_validate_weekly_non_list_weekdays_fails(self):
+        """Test that weekly pattern with non-list weekdays raises ValidationError."""
+        pattern = RecurrencePattern(type="weekly", interval=1, weekdays="monday")
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "weekdays" in str(exc_info.value)
+
 
 class TestValidateMonthlyRecurrence:
     """Test cases for validating monthly recurrence patterns."""
@@ -137,6 +182,86 @@ class TestValidateYearlyRecurrence:
     def test_validate_yearly_invalid_month_fails(self):
         """Test that yearly pattern with invalid month (>12) raises ValidationError."""
         pattern = RecurrencePattern(type="yearly", interval=1, month=13, day_of_year=1)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "month" in str(exc_info.value)
+
+
+class TestValidateMonthlyRecurrenceExtended:
+    """Additional test cases for validating monthly recurrence patterns."""
+
+    def test_validate_monthly_zero_interval_fails(self):
+        """Test that monthly pattern with zero interval raises ValidationError."""
+        pattern = RecurrencePattern(type="monthly", interval=0, day_of_month=15)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "interval" in str(exc_info.value)
+        assert "positive integer" in str(exc_info.value)
+
+    def test_validate_monthly_negative_interval_fails(self):
+        """Test that monthly pattern with negative interval raises ValidationError."""
+        pattern = RecurrencePattern(type="monthly", interval=-1, day_of_month=15)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "interval" in str(exc_info.value)
+
+    def test_validate_monthly_invalid_day_fails(self):
+        """Test that monthly pattern with invalid day (>31) raises ValidationError."""
+        pattern = RecurrencePattern(type="monthly", interval=1, day_of_month=32)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "day_of_month" in str(exc_info.value)
+
+    def test_validate_monthly_negative_day_invalid_fails(self):
+        """Test that monthly pattern with invalid negative day raises ValidationError."""
+        pattern = RecurrencePattern(type="monthly", interval=1, day_of_month=-2)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "day_of_month" in str(exc_info.value)
+
+    def test_validate_monthly_zero_day_fails(self):
+        """Test that monthly pattern with day 0 raises ValidationError."""
+        pattern = RecurrencePattern(type="monthly", interval=1, day_of_month=0)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "day_of_month" in str(exc_info.value)
+
+
+class TestValidateYearlyRecurrenceExtended:
+    """Additional test cases for validating yearly recurrence patterns."""
+
+    def test_validate_yearly_zero_interval_fails(self):
+        """Test that yearly pattern with zero interval raises ValidationError."""
+        pattern = RecurrencePattern(type="yearly", interval=0, month=1, day_of_year=1)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "interval" in str(exc_info.value)
+        assert "positive integer" in str(exc_info.value)
+
+    def test_validate_yearly_negative_interval_fails(self):
+        """Test that yearly pattern with negative interval raises ValidationError."""
+        pattern = RecurrencePattern(type="yearly", interval=-1, month=1, day_of_year=1)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "interval" in str(exc_info.value)
+
+    def test_validate_yearly_invalid_day_fails(self):
+        """Test that yearly pattern with invalid day (>31) raises ValidationError."""
+        pattern = RecurrencePattern(type="yearly", interval=1, month=1, day_of_year=32)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "day_of_year" in str(exc_info.value)
+
+    def test_validate_yearly_zero_day_fails(self):
+        """Test that yearly pattern with day 0 raises ValidationError."""
+        pattern = RecurrencePattern(type="yearly", interval=1, month=1, day_of_year=0)
+        with pytest.raises(ValidationError) as exc_info:
+            validate_recurrence_pattern(pattern)
+        assert "day_of_year" in str(exc_info.value)
+
+    def test_validate_yearly_invalid_month_zero_fails(self):
+        """Test that yearly pattern with month 0 raises ValidationError."""
+        pattern = RecurrencePattern(type="yearly", interval=1, month=0, day_of_year=1)
         with pytest.raises(ValidationError) as exc_info:
             validate_recurrence_pattern(pattern)
         assert "month" in str(exc_info.value)

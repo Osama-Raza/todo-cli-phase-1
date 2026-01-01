@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest tests/unit/test_service.py::TestTaskServiceMonthlyYearlyRecurrence -v)",
+      "Bash(python -m pytest tests/unit/test_validation.py::TestValidateMonthlyRecurrenceExtended tests/unit/test_validation.py::TestValidateYearlyRecurrenceExtended -v)",
+      "Bash(python -m pytest tests/unit/test_service.py::TestTaskServiceRecurrenceManagement tests/unit/test_recurrence_engine.py tests/unit/test_validation.py -v)",
+      "Bash(.specify/scripts/powershell/setup-plan.ps1 -Json)",
+      "Bash(powershell -Command \"Select-String -Path ''E:\\\\Gemini\\\\hackathon_2\\\\Phase_1\\\\src\\\\cli\\\\menu.py'' -Pattern ''def handle_filter_tasks''\")",
+      "Bash(powershell -Command \"Select-String -Path ''E:\\\\Gemini\\\\hackathon_2\\\\Phase_1\\\\src\\\\cli\\\\menu.py'' -Pattern ''def handle_view_tasks''\")",
+      "Bash(powershell -Command \"Select-String -Path ''E:\\\\Gemini\\\\hackathon_2\\\\Phase_1\\\\src\\\\cli\\\\menu.py'' -Pattern ''MENU_OPTIONS''\")",
+      "Bash(python -m pytest tests/unit/test_service.py::TestTaskServiceRecurrenceManagement -v)",
+      "Bash(python -m pytest tests/unit/test_service.py -v)",
+      "Bash(powershell -Command \"Select-String -Path ''E:\\\\Gemini\\\\hackathon_2\\\\Phase_1\\\\src\\\\cli\\\\menu.py'' -Pattern ''def handle_clear_sort'' -CaseSensitive\")",
+      "Bash(powershell -Command \"Select-String -Path ''E:\\\\Gemini\\\\hackathon_2\\\\Phase_1\\\\src\\\\cli\\\\menu.py'' -Pattern ''def handle_clear_filters'' -CaseSensitive\")",
+      "Bash(powershell -Command \"Select-String -Path ''E:\\\\Gemini\\\\hackathon_2\\\\Phase_1\\\\src\\\\cli\\\\menu.py'' -Pattern ''filter_state'' -CaseSensitive | Where-Object { $_Line -notmatch ''global filter_state'' } | Select-Object -First 10\")"
+    ]
+  }
+}

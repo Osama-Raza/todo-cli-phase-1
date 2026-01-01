@@ -6,6 +6,8 @@ requires-python = ">=3.13"
 dependencies = [
     "python-dateutil>=2.9.0.post0",
     "readchar>=2.0.0",
+    "plyer>=2.1.0",
+    "pytz>=2024.1",
 ]
 
 [project.scripts]

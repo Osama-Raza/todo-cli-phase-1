@@ -7,6 +7,7 @@ Thread-safe implementation using threading.Lock.
 from typing import Any
 
 from src.models.task import Task
+from datetime import datetime
 
 
 class TaskStorage:
@@ -43,6 +44,9 @@ class TaskStorage:
             tags=item.get("tags", []),
             created_at=item.get("created_at", now),
             updated_at=item.get("updated_at", now),
+            due_date=item.get("due_date"),
+            reminders=item.get("reminders", []),
+            reminder_sent=item.get("reminder_sent", []),
             recurrence_pattern=item.get("recurrence_pattern"),
             next_occurrence=item.get("next_occurrence"),
             parent_task_id=item.get("parent_task_id"),
@@ -92,6 +96,12 @@ class TaskStorage:
             task.next_occurrence = data["next_occurrence"]
         if "parent_task_id" in data:
             task.parent_task_id = data["parent_task_id"]
+        if "due_date" in data:
+            task.due_date = data["due_date"]
+        if "reminders" in data:
+            task.reminders = data["reminders"]
+        if "reminder_sent" in data:
+            task.reminder_sent = data["reminder_sent"]
         # Automatically update timestamp on any modification
         task.updated_at = datetime.now().isoformat()
         return True
@@ -236,6 +246,161 @@ class TaskStorage:
         """
         return sorted(tasks, key=lambda t: t.id or 0, reverse=descending)
 
+    def filter_overdue(self, tasks: list[Task]) -> list[Task]:
+        """Filter tasks that are overdue (past due date and not completed).
+
+        Args:
+            tasks: List of tasks to filter.
+
+        Returns:
+            List of tasks that are overdue.
+        """
+        from datetime import datetime
+        from dateutil.parser import parse
+
+        now = datetime.now()
+        overdue_tasks = []
+
+        for task in tasks:
+            if task.due_date and not task.completed:
+                try:
+                    due_datetime = parse(task.due_date)
+                    if due_datetime < now:
+                        overdue_tasks.append(task)
+                except (ValueError, TypeError):
+                    # If parsing fails, skip this task
+                    continue
+
+        return overdue_tasks
+
+    def filter_upcoming(self, tasks: list[Task], hours: int = 24) -> list[Task]:
+        """Filter tasks that are upcoming (due within the specified number of hours).
+
+        Args:
+            tasks: List of tasks to filter.
+            hours: Number of hours to consider as 'upcoming' (default: 24).
+
+        Returns:
+            List of tasks that are upcoming.
+        """
+        from datetime import datetime, timedelta
+        from dateutil.parser import parse
+
+        now = datetime.now()
+        future_time = now + timedelta(hours=hours)
+        upcoming_tasks = []
+
+        for task in tasks:
+            if task.due_date and not task.completed:
+                try:
+                    due_datetime = parse(task.due_date)
+                    if now <= due_datetime <= future_time:
+                        upcoming_tasks.append(task)
+                except (ValueError, TypeError):
+                    # If parsing fails, skip this task
+                    continue
+
+        return upcoming_tasks
+
+    def filter_no_due_date(self, tasks: list[Task]) -> list[Task]:
+        """Filter tasks that have no due date set.
+
+        Args:
+            tasks: List of tasks to filter.
+
+        Returns:
+            List of tasks with no due date.
+        """
+        return [task for task in tasks if not task.due_date]
+
+    def filter_by_date_range(self, tasks: list[Task], start_date: str | None = None, end_date: str | None = None) -> list[Task]:
+        """Filter tasks by a specific date range.
+
+        Args:
+            tasks: List of tasks to filter.
+            start_date: Start date in ISO format (inclusive, optional).
+            end_date: End date in ISO format (inclusive, optional).
+
+        Returns:
+            List of tasks with due dates within the specified range.
+        """
+        from dateutil.parser import parse
+        from datetime import datetime
+
+        filtered_tasks = []
+
+        start_datetime = None
+        if start_date:
+            try:
+                start_datetime = parse(start_date)
+            except (ValueError, TypeError):
+                pass  # If start date is invalid, treat as no start date
+
+        end_datetime = None
+        if end_date:
+            try:
+                end_datetime = parse(end_date)
+            except (ValueError, TypeError):
+                pass  # If end date is invalid, treat as no end date
+
+        for task in tasks:
+            if not task.due_date:
+                continue  # Skip tasks without due dates
+
+            try:
+                task_due_datetime = parse(task.due_date)
+
+                # Check if task's due date is within the range
+                within_range = True
+
+                if start_datetime:
+                    within_range = within_range and task_due_datetime >= start_datetime
+
+                if end_datetime:
+                    within_range = within_range and task_due_datetime <= end_datetime
+
+                if within_range:
+                    filtered_tasks.append(task)
+
+            except (ValueError, TypeError):
+                # If task's due date can't be parsed, skip it
+                continue
+
+        return filtered_tasks
+
+    def sort_by_due_date(self, tasks: list[Task], descending: bool = False) -> list[Task]:
+        """Sort tasks by due date.
+
+        Args:
+            tasks: List of tasks to sort.
+            descending: If True, sort from latest to earliest due date. If False, earliest to latest.
+
+        Returns:
+            List of tasks sorted by due date.
+        """
+        from dateutil.parser import parse
+
+        def get_due_date_for_sort(task):
+            if not task.due_date:
+                # If no due date, return far future date if descending, far past if ascending
+                from datetime import datetime
+                if descending:
+                    return datetime.max
+                else:
+                    return datetime.min
+
+            try:
+                return parse(task.due_date)
+            except (ValueError, TypeError):
+                # If parsing fails, return far future date if descending, far past if ascending
+                from datetime import datetime
+                if descending:
+                    return datetime.max
+                else:
+                    return datetime.min
+
+        return sorted(tasks, key=get_due_date_for_sort, reverse=descending)
+
     def sort(self, tasks: list[Task], sort_by: str | None = None, sort_order: str = "asc") -> list[Task]:
         """Sort tasks by the specified criterion and order.
 
@@ -259,7 +424,8 @@ class TaskStorage:
             "created_at": self.sort_by_created_at,
             "updated_at": self.sort_by_updated_at,
             "title": self.sort_by_title,
-            "id": self.sort_by_id
+            "id": self.sort_by_id,
+            "due_date": self.sort_by_due_date
         }
 
         # Get the appropriate sort method and call it

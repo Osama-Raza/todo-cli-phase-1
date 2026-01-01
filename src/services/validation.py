@@ -199,3 +199,66 @@ def validate_recurrence_pattern(pattern: RecurrencePattern) -> None:
                 "recurrence_pattern.day_of_year",
                 "must be an integer between 1 and 31"
             )
+
+
+def validate_due_date(due_date: str | None) -> None:
+    """Validate a due date string.
+
+    Args:
+        due_date: The due date string in ISO format or None.
+
+    Raises:
+        ValidationError: If the due date is invalid.
+    """
+    if due_date is None:
+        return  # None is valid for optional due dates
+
+    if not isinstance(due_date, str):
+        raise ValidationError("due_date", "must be a string in ISO format or None")
+
+    if not due_date.strip():
+        raise ValidationError("due_date", "cannot be empty")
+
+    # Try to parse the date to ensure it's valid
+    try:
+        from datetime import datetime
+        datetime.fromisoformat(due_date.replace('Z', '+00:00').replace('z', '+00:00'))
+    except (ValueError, TypeError):
+        raise ValidationError("due_date", "must be a valid ISO format datetime string")
+
+
+def validate_reminder_values(reminders: list[dict] | None) -> None:
+    """Validate reminder configuration values.
+
+    Args:
+        reminders: List of reminder configurations or None.
+
+    Raises:
+        ValidationError: If the reminder values are invalid.
+    """
+    if reminders is None:
+        return  # None is valid for optional reminders
+
+    if not isinstance(reminders, list):
+        raise ValidationError("reminders", "must be a list of reminder configurations or None")
+
+    for i, reminder in enumerate(reminders):
+        if not isinstance(reminder, dict):
+            raise ValidationError(f"reminders[{i}]", "must be a dictionary")
+
+        # Validate time_before field
+        if "time_before" not in reminder:
+            raise ValidationError(f"reminders[{i}]", "must contain 'time_before' field")
+
+        time_before = reminder["time_before"]
+        if not isinstance(time_before, int) or time_before <= 0:
+            raise ValidationError(f"reminders[{i}].time_before", "must be a positive integer (minutes before due date)")
+
+        # Validate type field if present
+        reminder_type = reminder.get("type")
+        if reminder_type is not None and not isinstance(reminder_type, str):
+            raise ValidationError(f"reminders[{i}].type", "must be a string if provided")
+
+        # Validate valid types if present
+        if reminder_type is not None and reminder_type not in ["predefined", "custom"]:
+            raise ValidationError(f"reminders[{i}].type", "must be either 'predefined' or 'custom'")
